@@ -101,7 +101,7 @@ const allTabs=['肺窗','胸椎','自动分析','原报告','会诊','选图','�
 function notice(t){$('notice').innerText=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').innerText='',3300)}
 function bytes(s){const str=atob(s),arr=new Uint8Array(str.length);for(let i=0;i<str.length;i++)arr[i]=str.charCodeAt(i);return arr}
 async function getfile(name){
- const res=await fetch('./'+name+'.bin?v=volreview2',{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+ const res=await fetch('./'+name+'.bin?v=volreview3',{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
  if(!res.ok)throw Error('resource');const b=new Uint8Array(await res.arrayBuffer());
  return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))
 }
@@ -229,13 +229,13 @@ const volUI=(()=>{
    '<canvas width="138" height="138" id="vAxes" aria-hidden="true"></canvas><div class="vLegend"><i></i><span>较暗</span>　<span>较亮</span></div></div>'+
    '<div id="vInfo"></div><div class="vRow">'+bt('vSpin','自动旋转',false)+bt('vFocus','中心标记',vs.show)+bt('vMinus','缩小')+bt('vPlus','放大')+'</div>'+
    '<div class="vRow">'+pnames.map((t,j)=>bt('vp'+j,t)).join('')+'</div>'+
-   '<p class="vHelp">拖动旋转，双指或滚轮缩放。十字指向报告层附近。轴线 X 向图像右侧，Y 向下，Z 随图号增加。四期同步时各自以报告层为基准，日期按钮选择下方或右侧的二维图。</p>'+
+   '<p class="vHelp">拖动旋转，双指或滚轮缩放。十字指向报告层附近。轴线 X 向图像右侧，Y 向下，Z 随图号增加。四期同步时各自以报告层为基准，日期按钮选择下方或右侧的二维图。'+(local?'离线查看整幅及连续阅片时，请将 images 文件夹保留在本网页旁。':'')+'</p>'+
    '<div class="vMpr"><b>局部正交切面</b><span id="vMprTitle"></span><div class="vOrtho">'+['X–Z','Y–Z'].map((axis,n)=>'<div><canvas id="vOr'+n+'" width="192" height="79" aria-label="'+axis+' 方向切面"></canvas><small>'+axis+'</small></div>').join('')+'</div>'+
    '<p class="vHelp">点选二维小图移动切面，点选正交图逐层定位。短线只标出取样位置。纵轴按图号排列，切面经插值，可能出现条带。</p></div></div>'+
    '<div class="vControls"><div class="vDetails"><div><b>对应二维层面</b><p id="vRef"></p>'+bt('vCenter','回报告层')+'</div><div class="vSlice"><canvas id="vSlice" width="192" height="192" role="img" aria-label="当前二维显示图局部"></canvas><span id="vLoc" class="crosshair"></span></div></div>'+
    rng('plane','图号',1,79,vs.plane)+'<div class="vRow vOpts">'+opts('slab',['附近 25 层','全部 79 层','从此层剖切'])+'</div><div class="vRow vOpts">'+opts('look',['伪彩','灰阶','高亮结构'])+'</div>'+
    rng('level','灰度起点',52,146,vs.level)+rng('opacity','不透明度',.1,2,vs.opacity,.05)+rng('stretch','层向比例',.55,1.8,vs.stretch,.05)+
-   '<p class="vHelp">剖切保留当前图及后续层。灰度起点仅改变显示，不能用作 HU 或实性阈值。默认按显示标尺估算比例，层厚 1 mm，图间距约 0.50 mm。层向比例 1× 可恢复默认。</p></div></div>'+
+   '<p class="vHelp">剖切保留当前图及后续层。灰度起点仅改变显示，不能用作 HU 或实性阈值。默认按显示标尺估算比例，层厚 1 mm，图间距约 0.50 mm。比较时请保持层向比例 1×。</p></div></div>'+
    '<div class="vFoot">仅用于观察结构关系。颜色代表显示灰度，不能分辨组织性质。图像未跨期配准，不能用三维外观比较体积、判定浸润或规划手术。</div></section>'+
    '<div class="facts"><article><h3>当期记录</h3><p>'+D.time[D.ids[phase]].date+'　正式报告 '+D.time[D.ids[phase]].size+'，平均 '+D.time[D.ids[phase]].hu+' HU。全肺、靶扫软件记录分别为 '+a.vol[0]+' 和 '+a.vol[1]+' mm³。均非本视图测得。</p></article><article><h3>取样范围</h3><p>当期靶扫序列 '+D.seq[phase]+'，79 张连续图的同一局部，每层 192 × 192 显示像素。以报告图 '+a.target+' 附近为中心。面内标尺 '+D.vol[phase].ruler+' mm 约占 '+D.vol[phase].px+' 像素，估算约 '+D.vol[phase].mm.toFixed(3)+' mm/像素。详见报告第 22 页。</p></article><article><h3>建议复核</h3><p>可转动观察亮线与淡影的相对位置，切回二维逐层核对。请用原始 DICOM 复测，排除穿行血管影响。自动体积变化见会诊报告第 18 页。</p></article></div>'
  }
@@ -366,7 +366,7 @@ const volUI=(()=>{
     if(renderer)renderer.render(res,s,step,lut);else cpu(res,s,step,lut,cv,vals);
     setText('vStamp'+i,D.time[D.ids[i]].date+' · '+s.low+'–'+s.high);
     $('vCross'+i).hidden=!vs.show||s.low>sp.ref||s.high<sp.ref;
-    if(i===phase){axes(s.mat);setText('vInfo',(shared?'各期按报告层对齐 · 亮框为所选日期':'当期图 '+s.low+'–'+s.high)+'　·　视野约 '+(30/vs.zoom).toFixed(1)+' mm　·　'+vs.zoom.toFixed(2)+'×')}
+    if(i===phase){axes(s.mat);setText('vInfo',(shared?'各期按报告层定位，未配准 · 亮框为所选日期':'当期图 '+s.low+'–'+s.high)+'　·　视野约 '+(30/vs.zoom).toFixed(1)+' mm　·　'+vs.zoom.toFixed(2)+'×')}
   }
  }
  function schedule(fast=true){
