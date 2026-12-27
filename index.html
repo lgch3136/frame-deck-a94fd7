@@ -84,6 +84,22 @@
 .vOrtho canvas{width:100%;display:block;max-width:100%;height:auto;margin-bottom:3px}
 .vOrtho small{font-size:12px}.vRange{margin:13px 0}.vDetails{grid-template-columns:1fr min(53%,215px)}
 @media(max-width:500px){.vSplit .vStamp{font-size:9px}.vSplit~.vLegend{width:62px;font-size:10px;bottom:4px;right:6px}.vMpr{padding:11px}.vRange{margin:10px 0}.vRange input{min-height:28px}.volume .toolbar>div{width:100%}.volume .toolbar>div:last-child button{flex:auto}}
+#tabs{grid-template-columns:repeat(9,minmax(0,1fr))}
+.wrPanel .toolbar,.wrTabs{display:flex;flex-wrap:wrap;gap:8px}
+.wrPanel .toolbar .flex{flex-wrap:wrap}.wrTabs{margin:16px 0 12px}
+.wrTabs button[aria-pressed=true]{background:var(--ink);color:#fff}
+.wrPanel .micro{margin-top:10px;line-height:1.65}
+.wrDate{display:flex;align-items:center;gap:10px;margin:24px 0 10px;border-top:1px solid var(--line);padding-top:15px}
+.wrDate h3{margin:0;font-size:16px}
+.wrGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;max-width:1000px;margin:auto}
+.wrGrid .frame{margin:0;width:100%;min-width:0}
+.wrGrid .flabel,.wrGrid .finfo{display:flex;align-items:baseline;gap:4px;flex-wrap:wrap;justify-content:space-between}
+.wrGrid .current .flabel small{font-weight:bold;color:var(--accent)}
+.wrGrid .picture img{object-fit:contain}
+@media(max-width:1020px){#tabs{grid-template-columns:repeat(3,minmax(0,1fr))}#tabs button{padding:8px 2px;font-size:14px}#tabs button span{display:none}}
+@media(max-width:640px){.wrGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wrGrid .flabel,.wrGrid .finfo{font-size:12px;padding:6px;min-height:35px}.wrGrid .finfo small{display:none}.wrGrid .flabel small{font-size:11px}.wrTabs button,.wrPanel .toolbar button{font-size:13px;padding:8px 9px}.wrDate h3{font-size:14px}}
+@media(max-width:385px){.wrGrid .flabel small{display:none}}
+.wrBox{background:#f3f7f8;border-radius:10px;display:flex;flex-direction:column;justify-content:space-between;min-width:0}.wrBox>button{margin:6px;font-size:13px;padding:7px 1px;color:var(--accent);border:1px solid var(--line)}
 </style>
 </head>
 <body>
@@ -97,11 +113,11 @@ const local=null, $=id=>document.getElementById(id),
  iconpath={logo:'M3 8V5a2 2 0 0 1 2-2h3m8 0h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3 M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0 M12 11v2m-1-1h2',next:'m9 5 7 7-7 7',prev:'m15 5-7 7 7 7',pdf:'M6 3h8l4 4v14H6z M14 3v5h4 M9 13h6m-6 4h4',zoom:'M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5',info:'M22 12a10 10 0 1 0-20 0 10 10 0 1 0 20 0 M12 11v5m0-9v.5',eye:'M2 12q10-16 20 0-10 16-20 0Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',copy:'M8 8h12v13H8zM4 16H3V3h12v1',lock:'M5 10h14v11H5zM8 10V6a4 4 0 1 1 8 0v4m-4 5v2',up:'m5 15 7-7 7 7',refresh:'M3 10a9 9 0 1 1 1 8M3 4v6h6'};
 const icon=n=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="'+iconpath[n]+'"/></svg>',logo='<span class="logo">'+icon('logo')+'</span>',brand='<div class="brand">'+logo+'影像对照阅览</div>';
 let k=null,D=null,tab=0,frame=3,mode=0,chosen=3,doc=7,marks=true,showlist=[],zi=0,scale=1,toastTimer,reportUrl,loading=false;
-const allTabs=['肺窗','胸椎','自动分析','原报告','会诊','选图','连续阅片','三维观察'],escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const allTabs=['肺窗','胸椎','自动分析','原报告','六科会诊','选图','连续阅片','三维观察','调窗对照'],escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 function notice(t){$('notice').innerText=t;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('notice').innerText='',3300)}
 function bytes(s){const str=atob(s),arr=new Uint8Array(str.length);for(let i=0;i<str.length;i++)arr[i]=str.charCodeAt(i);return arr}
 async function getfile(name){
- const res=await fetch('./'+name+'.bin?v=volreview3',{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
+ const res=await fetch('./'+name+'.bin?v=mdt63a',{credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'});
  if(!res.ok)throw Error('resource');const b=new Uint8Array(await res.arrayBuffer());
  return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},k,b.slice(12))
 }
@@ -641,10 +657,28 @@ function report(){
  <div class="reportpages">${['影像所见','诊断意见'].map((s,i)=>`<article><h3>${s}</h3>${view(doc*2+i)}</article>`).join('')}</div>
  <div class="toolbar"><small>${D.hints[tab]}</small>${D.ids.includes(doc)?bt('tostack','查看该期序列','','mainbtn'):''}</div></section>`
 }
+let winGroup=0;
+function windowView(){
+ const groups=D.windows;
+ if(!groups||!groups.length)return '<section class="panel">请重新扫码获取更新的调窗图。</section>';
+ const g=groups[winGroup];
+ let n=0;
+ showlist=g.rows.flat();
+ const size=groups.flatMap(u=>u.rows.flat()).length;
+ const buttons=groups.map((set,i)=>bt('ww'+i,set.name,winGroup===i)).join('');
+ const images=g.rows.map(row=>{
+   const f=row[0];
+   const title=f.day+'　·　S'+f.ser+(winGroup===0?'　图 '+f.im:'');
+   return '<div class="wrDate"><h3>'+title+'</h3><small>'+row.length+' 张</small></div><div class="wrGrid">'+row.map(v=>{const ix=n++;return '<div class="wrBox">'+card(ix,winGroup===0?v.kind:'图 '+v.im,v.hot?'优先核对':'',v.ww,'HU',v.hot)+bt('trace'+ix,'查看对应连续层')+'</div>'}).join('')+'</div>';
+ }).join('');
+ return '<section class="panel wrPanel"><div class="toolbar"><h2>医院调窗选图 · '+size+' 张</h2><div class="flex">'+bt('wzip','下载全部选图')+bt('tab4','六科会诊','','mainbtn')+'</div></div><div class="wrTabs">'+buttons+'</div><p class="rnote">'+g.note+'</p><p class="micro">图下为窗宽 / 窗位。点击放大，可用左右键逐张核对。图像来自医院患者端，已去除身份信息。选层与显示比例不同，不能用来直接测量或重新调窗。</p>'+images+'<div class="wrTabs">'+bt('tab0','返回四期肺窗')+bt('pdf','打开会诊报告')+'</div></section>';
+}
+
+
 function render(){
  volUI.stop();
- $('tabs').innerHTML=[0,6,7,1,2,3,4,5].map(i=>bt('tab'+i,allTabs[i]+'<span>'+['28','03','02','08','要点','49','',''][i]+'</span>',i===tab)).join('');
- $('main').innerHTML=tab<=2?viewer():tab===3?report():tab===5?gallery():tab===6?newSeriesView():tab===7?volUI.ui():`<section class="panel prompt"><div class="toolbar"><h2>${D.headings[4]}</h2>${bt('pdf',icon('pdf')+'完整 PDF')}</div><p class="rnote">${D.history}</p>${D.todo.map(([a,b],i)=>`<article><h3><b>0${i+1}</b>${a}</h3><p>${b}</p></article>`).join('')}<small>${D.hints[4]}</small></section>`;
+ $('tabs').innerHTML=(D.windows?[0,8,4,6,7,1,2,3,5]:[0,6,7,1,2,3,4,5]).map(i=>bt('tab'+i,allTabs[i]+'<span>'+['28','03','02','08','','49','','','71'][i]+'</span>',i===tab)).join('');
+ $('main').innerHTML=tab<=2?viewer():tab===3?report():tab===5?gallery():tab===6?newSeriesView():tab===7?volUI.ui():tab===8?windowView():`<section class="panel prompt"><div class="toolbar"><h2>${D.headings[4]}</h2>${bt('pdf',icon('pdf')+'完整 PDF')}</div><p class="rnote">${D.history}</p>${D.todo.map(([a,b],i)=>`<article><h3><b>0${i+1}</b>${a}</h3><p>${b}</p></article>`).join('')}<small>${D.hints[4]}</small></section>`;
  if(tab===6)refreshFrame(); else ++epoch;if(tab===7)volUI.open(); $('scope').open=tab===4;timeline()
 }
 
@@ -687,7 +721,7 @@ async function pdf(){
  if(loading)return;loading=true;
  try{
   if(!reportUrl){notice('正在准备会诊报告…');const raw=local?bytes(local.pdf):await getfile('report');if(!D)return;reportUrl=URL.createObjectURL(new Blob([raw],{type:'application/pdf'}))}
-  notice('');$('pdfopen').innerHTML=`<h2>会诊报告</h2><p>含原报告节选、标注图及连续层面对照，共 26 页。可单独打印前两页，医生可在第二页填写复核结果。</p><a class="btn" href="${reportUrl}" target="_blank" rel="noopener noreferrer">打开 PDF</a><a class="btn" href="${reportUrl}" download="${D.pdf}">下载 PDF</a>${bt('dismiss','关闭')}`;$('pdfopen').showModal()
+  notice('');$('pdfopen').innerHTML=`<h2>会诊报告</h2><p>含原报告节选、标注图及连续层面对照，共 36 页，六专科模拟会诊从第 25 页开始。可单独打印前两页，医生可在第二页填写复核结果。</p><a class="btn" href="${reportUrl}" target="_blank" rel="noopener noreferrer">打开 PDF</a><a class="btn" href="${reportUrl}" download="${D.pdf}">下载 PDF</a>${bt('dismiss','关闭')}`;$('pdfopen').showModal()
  }catch{notice('未能载入，请检查网络后重试或使用随附的 PDF。')}finally{loading=false}
 }
 async function copy(){
@@ -711,6 +745,12 @@ document.addEventListener('click',e=>{
  if(m){
   const i=Number(m[2]);
   if(m[1]==='zoom'){enlarge(i);return}
+  if(m[1]==='ww'&&tab===8){winGroup=i}
+  if(m[1]==='trace'&&tab===8){
+   const v=showlist[i],j=D.ids.findIndex(x=>D.time[x].date===v.day);
+   if(j>=0){changeStack(j,({301:'target',201:'lung',203:'std'})[v.ser],v.im);$('tabs').scrollIntoView({block:'start'})}
+   return
+  }
   if(m[1]==='loc'){refreshFrame(i);return} if(m[1]==='day'){changeStack(i,kind);return} if(m[1]==='tab'){tab=i;zoomed=false;}
   if(m[1]==='doc'||m[1]==='read'){doc=i;tab=3}
   if(m[1]==='mode')mode=i;
@@ -721,6 +761,7 @@ document.addEventListener('click',e=>{
  }
  selectLayer(a);
  switch(a){
+  case 'wzip':saveBlob(asZip(D.windows.flatMap(g=>g.rows.flat())),'window_views_71.zip');break;
   case 'pack':saveBlob(asZip(collection().flatMap(g=>g[1])),'CT_images_49.zip');break;
   case 'single':saveImage();break;
   case 'pdf':pdf();break;
